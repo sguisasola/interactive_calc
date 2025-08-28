@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Differentiability</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        /* Import Inter font for clean font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        
+        /* Reset all default browser styles for consistent appearance */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Main body styling with minimalistic Apple-like aesthetics */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fafafa; /* Subtle off-white background */
+            color: #1a1a1a; /* Near-black for optimal readability */
+            line-height: 1.6;
+            font-weight: 400;
+            height: 100vh;
+        }
+
+        /* Grid container for sidebar, main visualization area, and character */
+        .container {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px; /* Fixed sidebar width, flexible main area, character panel */
+            height: 100vh;
+            gap: 1px; /* Subtle separator */
+            background: #e8e8e8; /* Grid gap color */
+        }
+
+        /* Left sidebar containing all controls */
+        .sidebar {
+            background: white;
+            padding: 40px 32px; /* Generous padding for breathing room */
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e8e8e8; /* Subtle border */
+        }
+
+        /* Main area containing the p5.js canvas */
+        .main-area {
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative; /* For absolute positioning of overlays */
+        }
+
+        /* Character panel styling */
+        .character-panel {
+            background: white;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #e8e8e8;
+            overflow-y: auto;
+        }
+
+        .character-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .character-avatar {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .character-face {
+            font-size: 48px;
+            color: white;
+        }
+
+        .character-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            text-align: center;
+        }
+
+        .character-title {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .speech-bubble {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navigation-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .topic-dropdown {
+            padding: 6px 12px;
+            border: 1px solid #d1d1d1;
+            border-radius: 6px;
+            background: white;
+            font-size: 11px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            width: 140px;
+        }
+
+        .nav-controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .progress-indicator {
+            font-size: 11px;
+            color: #666;
+            margin: 0 16px;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 16px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-bottom: none;
+            border-right: none;
+            transform: translateX(-50%) rotate(45deg);
+        }
+
+        .speech-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+        }
+
+        .speech-question {
+            font-weight: 500;
+            color: #007AFF;
+        }
+
+        .navigation-controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: auto;
+        }
+
+        .nav-btn {
+            padding: 8px 16px;
+            border: 1px solid #d1d1d1;
+            border-radius: 6px;
+            background: white;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1a1a1a;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 60px;
+        }
+
+        .nav-btn:hover {
+            background: #f5f5f5;
+            border-color: #b1b1b1;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .nav-btn.primary {
+            background: #007AFF;
+            color: white;
+            border-color: #007AFF;
+        }
+
+        .nav-btn.primary:hover {
+            background: #0056cc;
+            border-color: #0056cc;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .quiz-option {
+            padding: 12px;
+            border: 1px solid #d1d1d1;
+            border-radius: 8px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .quiz-option:hover {
+            background: #f5f5f5;
+            border-color: #007AFF;
+        }
+
+        .quiz-option.selected {
+            background: #e3f2fd;
+            border-color: #007AFF;
+            color: #007AFF;
+        }
+
+        .quiz-option.correct {
+            background: #e8f5e8;
+            border-color: #34C759;
+            color: #34C759;
+        }
+
+        .quiz-option.incorrect {
+            background: #ffeaea;
+            border-color: #FF3B30;
+            color: #FF3B30;
+        }
+
+        .feedback-text {
+            font-size: 13px;
+            line-height: 1.4;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .feedback-correct {
+            background: #e8f5e8;
+            color: #2d5a2d;
+            border: 1px solid #34C759;
+        }
+
+        .feedback-incorrect {
+            background: #ffeaea;
+            color: #5a2d2d;
+            border: 1px solid #FF3B30;
+        }
+
+        /* Header section styling */
+        .title {
+            font-size: 18px;
+            font-weight: 500;
+            letter-spacing: -0.2px; /* Tight letter spacing for modern look */
+            margin-bottom: 8px;
+            color: #1a1a1a;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: #666; /* Muted gray for secondary text */
+            font-weight: 400;
+            margin-bottom: 48px; /* Generous spacing before controls */
+        }
+
+        /* Individual control container */
+        .control {
+            margin-bottom: 32px; /* Consistent spacing between controls */
+        }
+
+        .control:last-child {
+            margin-bottom: 0; /* Remove bottom margin from last control */
+        }
+
+        /* Control label styling */
+        .control-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        /* Highlighted values (like current x and h values) */
+        .value {
+            color: #007AFF; /* iOS system blue */
+            font-weight: 600;
+        }
+
+        /* Custom styled select dropdown */
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #d1d1d1; /* Subtle border */
+            border-radius: 8px; /* Rounded corners */
+            background: white;
+            font-size: 14px;
+            font-weight: 400;
+            color: #1a1a1a;
+            appearance: none; /* Remove default browser styling */
+            cursor: pointer;
+            transition: all 0.2s ease; /* Smooth hover transitions */
+            
+            /* Custom dropdown arrow using SVG */
+            background-image: url("data:image/svg+xml,%3csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M1 1L5 5L9 1' stroke='%23666' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 44px; /* Make room for custom arrow */
+        }
+
+        /* Select hover and focus states */
+        select:hover {
+            border-color: #b1b1b1; /* Darker border on hover */
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #007AFF; /* iOS blue focus ring */
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1); /* Subtle focus shadow */
+        }
+
+        /* Container for range sliders */
+        .slider-container {
+            position: relative;
+            margin-top: 12px;
+        }
+
+        /* Custom styled range sliders */
+        input[type="range"] {
+            width: 100%;
+            height: 2px; /* Very thin track */
+            background: #e8e8e8; /* Light gray track */
+            border-radius: 1px;
+            outline: none;
+            appearance: none; /* Remove default styling */
+            cursor: pointer;
+        }
+
+        /* Webkit slider thumb (Chrome, Safari, Edge) */
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border: 2px solid #007AFF; /* iOS blue border */
+            border-radius: 50%; /* Perfect circle */
+            cursor: pointer;
+            transition: all 0.2s ease; /* Smooth interactions */
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
+        }
+
+        /* Hover effect for webkit slider thumb */
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1); /* Slight scale up on hover */
+            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3); /* Enhanced shadow */
+        }
+
+        /* Firefox slider thumb styling */
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: white;
+            border: 2px solid #007AFF;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Reset button styling */
+        .reset-btn {
+            width: 100%;
+            padding: 12px 16px;
+            background: #f5f5f5; /* Light gray background */
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1a1a1a;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        /* Reset button hover and active states */
+        .reset-btn:hover {
+            background: #ebebeb; /* Slightly darker on hover */
+            border-color: #d1d1d1;
+        }
+
+        .reset-btn:active {
+            transform: translateY(1px); /* Subtle press effect */
+        }
+
+        /* Container for p5.js canvas */
+        .canvas-container {
+            border: 1px solid #f0f0f0; /* Very subtle border */
+            border-radius: 12px; /* Rounded corners */
+            background: #fafafa; /* Slightly different background */
+            overflow: hidden; /* Ensure canvas stays within rounded corners */
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); /* Very subtle shadow */
+        }
+
+        /* Responsive design for smaller screens */
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr; /* Single column layout */
+                grid-template-rows: auto auto 1fr; /* Sidebar, character, main area */
+            }
+            
+            .sidebar {
+                padding: 24px;
+                flex-direction: row; /* Horizontal layout for controls */
+                flex-wrap: wrap;
+                gap: 24px;
+            }
+            
+            .control {
+                margin-bottom: 0;
+                flex: 1;
+                min-width: 200px; /* Minimum width for each control */
+            }
+
+            .character-panel {
+                flex-direction: row;
+                align-items: center;
+                padding: 20px 24px;
+                gap: 20px;
+            }
+
+            .character-container {
+                margin-bottom: 0;
+                flex-shrink: 0;
+            }
+
+            .character-avatar {
+                width: 80px;
+                height: 80px;
+                margin-bottom: 8px;
+            }
+
+            .character-face {
+                font-size: 32px;
+            }
+
+            .speech-bubble {
+                flex-grow: 1;
+                min-height: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Main container with grid layout -->
+    <div class="container">
+        <!-- Left sidebar containing all interactive controls -->
+        <div class="sidebar">
+            <!-- Header section -->
+            <div>
+                <div class="title">Differentiability</div>
+                <div class="subtitle">Limits of secant lines</div>
+            </div>
+
+            <!-- Function selection dropdown -->
+            <div class="control">
+                <label class="control-label">Function</label>
+                <select id="functionSelect">
+                    <option value="f2" selected>Quadratic</option>
+                    <option value="f1">Cubic</option>
+                    <option value="f3">Cusp</option>
+                    <option value="f4">Gaussian</option>
+                    <option value="f5">Corner</option>
+                    <option value="f6">Line</option>
+                    <option value="f7">Discontinuity</option>
+                </select>
+            </div>
+
+            <!-- X-coordinate point selection -->
+            <div class="control">
+                <label class="control-label">Point x = <span id="xValue" class="value">0.5</span></label>
+                <div class="slider-container">
+                    <input type="range" id="xSlider" min="-2" max="2" step="0.1" value="0.5">
+                </div>
+            </div>
+
+            <!-- H value slider (approaches zero) -->
+            <div class="control">
+                <label class="control-label">h = <span id="hValue" class="value">1.0</span></label>
+                <div class="slider-container">
+                    <input type="range" id="hSlider" min="-1" max="-0.00001" step="0.00001" value="-1">
+                </div>
+            </div>
+
+            <!-- Reset button -->
+            <div class="control">
+                <button class="reset-btn" onclick="resetSlider()">Reset</button>
+            </div>
+        </div>
+
+        <!-- Main visualization area -->
+        <div class="main-area">
+            <!-- Container for p5.js canvas -->
+            <div class="canvas-container" id="canvas-container">
+                <!-- p5.js canvas will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Character panel for educational guidance -->
+        <div class="character-panel">
+            <!-- Character avatar and info -->
+            <div class="character-container">
+                <div class="character-avatar">
+                    <div class="character-face">🤓</div>
+                </div>
+                <div class="character-name">Prof. Delta</div>
+                <div class="character-title">Calculus Guide</div>
+            </div>
+
+            <!-- Speech bubble for character dialogue -->
+            <div class="speech-bubble">
+                <!-- Navigation header -->
+                <div class="navigation-header">
+                    <select class="topic-dropdown" id="topicDropdown">
+                        <option value="0">Introduction</option>
+                        <option value="1">Secant Lines</option>
+                        <option value="2">Exploration</option>
+                        <option value="3">Understanding</option>
+                        <option value="4">Quadratic Quiz</option>
+                        <option value="5">Cusp Functions</option>
+                        <option value="6">Cusp Quiz</option>
+                        <option value="7">Corner Functions</option>
+                        <option value="8">Corner Quiz</option>
+                        <option value="9">Discontinuity</option>
+                        <option value="10">Final Quiz</option>
+                        <option value="11">Summary</option>
+                    </select>
+                    
+                    <div class="nav-controls">
+                        <button class="nav-btn" id="prevBtn" onclick="previousStep()" disabled>← Back</button>
+                        <span class="progress-indicator" id="progressIndicator">1 of 11</span>
+                        <button class="nav-btn primary" id="nextBtn" onclick="nextStep()">Next →</button>
+                    </div>
+                </div>
+
+                <div class="speech-text" id="speechText">
+                    Welcome! I'm Professor Delta. Let's explore derivatives using the definition: $f'(x) = \lim_{h \to 0} \frac{f(x+h) - f(x)}{h}$
+                </div>
+                
+                <!-- Quiz options (hidden by default) -->
+                <div class="quiz-options" id="quizOptions" style="display: none;">
+                    <!-- Quiz options will be dynamically inserted here -->
+                </div>
+
+                <!-- Feedback area (hidden by default) -->
+                <div class="feedback-text" id="feedbackText" style="display: none;">
+                    <!-- Feedback will be displayed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================
+        // GLOBAL VARIABLES AND CONFIGURATION
+        // =====================================
+        
+        // Current state variables for the visualization
+        let xStar = 0.5;           // The x-coordinate where we're examining differentiability
+        let h = 1.0;               // The h value that approaches zero (stored as absolute value)
+        let selectedFunction = 'f2'; // Currently selected function key
+        
+        // p5.js canvas reference
+        let canvas;
+        
+        // Character and tutorial system
+        let currentStep = 0;
+        let isInGuidedMode = false;
+        let selectedQuizOption = null;
+        let hasAnsweredCurrentQuiz = false;
+        
+        // Visual configuration constants
+        const CANVAS_WIDTH = 600;   // Canvas width in pixels
+        const CANVAS_HEIGHT = 500;  // Canvas height in pixels
+        const MARGIN = 60;          // Margin around the plotting area
+        const SCALE_X = 75;         // Horizontal scale factor (pixels per unit)
+        const SCALE_Y = 60;         // Vertical scale factor (pixels per unit)
+        
+        // Color palette (using iOS system colors for consistency)
+        const COLORS = {
+            background: '#fafafa',     // Canvas background
+            grid: '#f5f5f5',          // Grid lines
+            axis: '#d1d1d1',          // Axis lines
+            function: '#1a1a1a',      // Main function curve
+            leftSecant: '#FF3B30',    // Left secant line (red)
+            rightSecant: '#34C759',   // Right secant line (green)
+            centerPoint: '#8E44AD',   // Center point (purple)
+            leftPoint: '#FF3B30',     // Left point
+            rightPoint: '#34C759',    // Right point
+            text: '#999999'           // Label text
+        };
+
+        // =====================================
+        // MATHEMATICAL FUNCTION DEFINITIONS
+        // =====================================
+        
+        /**
+         * Collection of mathematical functions for visualization
+         * Each function takes an x value and returns the corresponding y value
+         */
+        const functions = {
+            // Simple cubic function - smooth and differentiable everywhere
+            f1: (x) => x * x * x - x + 1,
+            
+            // Simple parabola - classic differentiable function
+            f2: (x) => x * x + 1,
+            
+            // Square root of absolute value - not differentiable at x=0
+            f3: (x) => 3 * Math.sqrt(Math.abs(x)),
+            
+            // Gaussian/normal distribution function - smooth bell curve
+            f4: (x) => 5 * Math.exp(-x * x / 2),
+            
+            // Absolute value function - not differentiable at x=0
+            f5: (x) => -3 * Math.abs(x) + 3,
+            
+            // Linear function - differentiable everywhere with constant derivative
+            f6: (x) => (5 / 3) * x + 2,
+
+            // Piecewise function with single jump discontinuity at x = 0
+            f7: (x) => {
+                if (x < 0) {
+                    return x * x + 1;  // Positive parabola
+                } else {
+                    return -x * x + 3; // Negative parabola
+                }
+            }
+        };
+
+        // =====================================
+        // P5.JS SETUP AND MAIN LOOP
+        // =====================================
+        
+        /**
+         * p5.js setup function - called once at the start
+         * Initializes the canvas and sets up the visualization
+         */
+        function setup() {
+            // Create canvas and attach it to our designated container
+            canvas = createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
+            canvas.parent('canvas-container');
+            
+            // Set up event listeners for UI controls
+            setupEventListeners();
+            
+            // Initialize the tutorial system
+            displayCurrentStep();
+        }
+        
+        /**
+         * p5.js draw function - called continuously (60fps by default)
+         * Renders the entire visualization each frame
+         */
+        function draw() {
+            // Clear canvas with background color
+            background(COLORS.background);
+            
+            // Set up coordinate system transformation
+            // Move origin to bottom center and flip Y-axis for mathematical convention
+            translate(CANVAS_WIDTH / 2, CANVAS_HEIGHT - MARGIN);
+            scale(1, -1); // Flip Y-axis so positive Y goes up
+            
+            // Draw all visualization elements in order (back to front)
+            drawGrid();           // Background grid
+            drawAxes();           // X and Y axes
+            drawFunction();       // Main function curve
+            drawSecantLines();    // Left and right secant lines
+            drawPoints();         // Important points
+        }
+
+        /**
+         * Handle keyboard navigation
+         */
+        function keyPressed() {
+            if (keyCode === 32 || keyCode === RIGHT_ARROW) { // Spacebar or Right arrow
+                if (document.getElementById('nextBtn').style.display !== 'none' && 
+                    !document.getElementById('nextBtn').disabled) {
+                    nextStep();
+                }
+            } else if (keyCode === LEFT_ARROW) { // Left arrow
+                if (!document.getElementById('prevBtn').disabled) {
+                    previousStep();
+                }
+            }
+        }
+
+        // =====================================
+        // COORDINATE SYSTEM UTILITIES
+        // =====================================
+        
+        /**
+         * Convert mathematical X coordinate to screen pixels
+         * @param {number} x - Mathematical x coordinate (-2 to 2 range)
+         * @returns {number} Screen x coordinate in pixels
+         */
+        function mathToScreenX(x) {
+            return x * SCALE_X;
+        }
+        
+        /**
+         * Convert mathematical Y coordinate to screen pixels
+         * @param {number} y - Mathematical y coordinate
+         * @returns {number} Screen y coordinate in pixels
+         */
+        function mathToScreenY(y) {
+            return (y + 1) * SCALE_Y; // Offset by 1 to start at y = -1
+        }
+
+        // =====================================
+        // DRAWING FUNCTIONS
+        // =====================================
+        
+        /**
+         * Draw the background grid for better visual reference
+         * Creates a subtle grid pattern across the canvas
+         */
+        function drawGrid() {
+            stroke(COLORS.grid);
+            strokeWeight(1);
+            
+            // Calculate grid bounds based on canvas size and scale
+            const xRange = CANVAS_WIDTH / (2 * SCALE_X);
+            const yRange = (CANVAS_HEIGHT - 2 * MARGIN) / SCALE_Y;
+            
+            // Draw vertical grid lines
+            for (let x = -Math.ceil(xRange); x <= Math.ceil(xRange); x += 0.5) {
+                const screenX = mathToScreenX(x);
+                line(screenX, 0, screenX, mathToScreenY(yRange - 1));
+            }
+            
+            // Draw horizontal grid lines (starting from y = -1)
+            for (let y = -1; y <= yRange; y += 0.5) {
+                const screenY = mathToScreenY(y);
+                line(-CANVAS_WIDTH/2, screenY, CANVAS_WIDTH/2, screenY);
+            }
+        }
+        
+        /**
+         * Draw the main coordinate axes (X and Y axes)
+         * These are slightly thicker and darker than grid lines
+         */
+        function drawAxes() {
+            stroke(COLORS.axis);
+            strokeWeight(1.5);
+            
+            // X-axis (horizontal line through y=0)
+            const xAxisY = mathToScreenY(0);
+            line(-CANVAS_WIDTH/2, xAxisY, CANVAS_WIDTH/2, xAxisY);
+            
+            // Y-axis (vertical line through x=0)
+            const yAxisTop = mathToScreenY((CANVAS_HEIGHT - 2 * MARGIN) / SCALE_Y - 1);
+            line(0, 0, 0, yAxisTop);
+            
+            // Draw arrowheads
+            drawArrowhead(CANVAS_WIDTH/2, xAxisY, 0); // Right arrow (0 degrees)
+            drawArrowhead(0, yAxisTop, Math.PI/2); // Up arrow (90 degrees)
+            
+            // Draw axis labels
+            drawAxisLabels();
+        }
+        
+        /**
+         * Draw an arrowhead at the specified position and angle
+         * @param {number} x - X position in screen coordinates
+         * @param {number} y - Y position in screen coordinates  
+         * @param {number} angle - Angle in radians (0 = right, π/2 = up)
+         */
+        function drawArrowhead(x, y, angle) {
+            const size = 8; // Arrowhead size
+            
+            // Calculate arrowhead points
+            const x1 = x - size * Math.cos(angle - Math.PI/6);
+            const y1 = y - size * Math.sin(angle - Math.PI/6);
+            const x2 = x - size * Math.cos(angle + Math.PI/6);
+            const y2 = y - size * Math.sin(angle + Math.PI/6);
+            
+            // Draw the arrowhead
+            stroke(COLORS.axis);
+            strokeWeight(1.5);
+            line(x, y, x1, y1);
+            line(x, y, x2, y2);
+        }
+        
+        /**
+         * Draw labels for axes and origin
+         */
+        function drawAxisLabels() {
+            fill(COLORS.text);
+            textAlign(CENTER, CENTER);
+            textSize(14);
+            
+            // Temporarily flip coordinate system for text
+            push();
+            scale(1, -1);
+            
+            // X-axis label (at right end)
+            text('x', CANVAS_WIDTH/2 - 20, -mathToScreenY(-0.3));
+            
+            // Y-axis label (at top)
+            text('y', 15, -mathToScreenY((CANVAS_HEIGHT - 2 * MARGIN) / SCALE_Y - 1.3));
+            
+            pop();
+        }
+        
+        /**
+         * Draw the main mathematical function curve
+         * Samples the function at many points and connects them with lines
+         */
+        function drawFunction() {
+            const f = functions[selectedFunction];
+            
+            stroke(COLORS.function);
+            strokeWeight(2.5);
+            noFill();
+            
+            // For discontinuous functions, we need to break the drawing into segments
+            if (selectedFunction === 'f7') {
+                // Draw piecewise function in segments to avoid vertical lines
+                
+                // Segment 1: x < 0 (positive parabola)
+                beginShape();
+                for (let x = -2.5; x < 0; x += 0.02) {
+                    const y = f(x);
+                    if (y >= -1 && y <= 6) {
+                        vertex(mathToScreenX(x), mathToScreenY(y));
+                    }
+                }
+                endShape();
+                
+                // Segment 2: x >= 0 (negative parabola)
+                beginShape();
+                for (let x = 0; x <= 2.5; x += 0.02) {
+                    const y = f(x);
+                    if (y >= -1 && y <= 6) {
+                        vertex(mathToScreenX(x), mathToScreenY(y));
+                    }
+                }
+                endShape();
+                
+            } else {
+                // For continuous functions, draw normally
+                beginShape();
+                for (let x = -2.5; x <= 2.5; x += 0.02) {
+                    const y = f(x);
+                    
+                    // Only draw points that are within reasonable bounds
+                    if (y >= -1 && y <= 6) {
+                        vertex(mathToScreenX(x), mathToScreenY(y));
+                    }
+                }
+                endShape();
+            }
+        }
+        
+        /**
+         * Draw the left and right secant lines
+         * These show the slopes approaching the derivative as h → 0
+         */
+        function drawSecantLines() {
+            const f = functions[selectedFunction];
+            
+            // Use h as absolute value, but apply negative for left point
+            const hAbs = Math.abs(h);
+            
+            // Calculate the three key points
+            const xLeft = xStar - hAbs;       // Left point (subtract h)
+            const xRight = xStar + hAbs;      // Right point (add h)
+            const yCenter = f(xStar);         // Function value at center point
+            const yLeft = f(xLeft);           // Function value at left point
+            const yRight = f(xRight);         // Function value at right point
+            
+            // Calculate slopes of secant lines
+            const slopeLeft = (yLeft - yCenter) / (-hAbs);     // Left secant slope
+            const slopeRight = (yRight - yCenter) / hAbs;      // Right secant slope
+            
+            // Draw left secant line (red, dashed)
+            drawSecantLine(xStar, yCenter, slopeLeft, COLORS.leftSecant, true);
+            
+            // Draw right secant line (green, dashed)
+            drawSecantLine(xStar, yCenter, slopeRight, COLORS.rightSecant, false);
+        }
+        
+        /**
+         * Draw a dashed line between two points with consistent dash spacing
+         * This function maintains uniform dash lengths regardless of line slope
+         * @param {number} x1 - Starting x coordinate (screen pixels)
+         * @param {number} y1 - Starting y coordinate (screen pixels)
+         * @param {number} x2 - Ending x coordinate (screen pixels)
+         * @param {number} y2 - Ending y coordinate (screen pixels)
+         * @param {number} dashLength - Length of each dash in pixels
+         * @param {number} gapLength - Length of each gap in pixels
+         */
+        function drawDashedLine(x1, y1, x2, y2, dashLength = 8, gapLength = 4) {
+            // Calculate the total length of the line using Pythagorean theorem
+            const totalLength = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+            
+            // Calculate the unit vector (direction) of the line
+            const unitX = (x2 - x1) / totalLength;  // X component of unit vector
+            const unitY = (y2 - y1) / totalLength;  // Y component of unit vector
+            
+            // Track current position along the line
+            let currentDistance = 0;
+            let drawing = true;  // Alternates between drawing dashes and gaps
+            
+            // Draw dashes along the entire length of the line
+            while (currentDistance < totalLength) {
+                // Calculate how far to advance (dash or gap length)
+                const segmentLength = drawing ? dashLength : gapLength;
+                const nextDistance = Math.min(currentDistance + segmentLength, totalLength);
+                
+                if (drawing) {
+                    // Calculate start and end points of this dash
+                    const startX = x1 + currentDistance * unitX;
+                    const startY = y1 + currentDistance * unitY;
+                    const endX = x1 + nextDistance * unitX;
+                    const endY = y1 + nextDistance * unitY;
+                    
+                    // Draw the dash
+                    line(startX, startY, endX, endY);
+                }
+                
+                // Move to next segment and toggle between dash/gap
+                currentDistance = nextDistance;
+                drawing = !drawing;
+            }
+        }
+
+        /**
+         * Draw a single secant line that extends across the entire visible plane
+         * with opacity change at the selected x value
+         * @param {number} centerX - X coordinate of center point
+         * @param {number} centerY - Y coordinate of center point  
+         * @param {number} slope - Slope of the secant line
+         * @param {string} color - Color for the line
+         * @param {boolean} isLeft - Whether this is the left secant line (used for color coding)
+         */
+        function drawSecantLine(centerX, centerY, slope, color, isLeft) {
+            strokeWeight(1.5);
+            
+            // Calculate the visible mathematical bounds of our canvas
+            const xMin = -CANVAS_WIDTH / (2 * SCALE_X);   // Leftmost visible x coordinate
+            const xMax = CANVAS_WIDTH / (2 * SCALE_X);    // Rightmost visible x coordinate
+            const yMin = -1;                              // Bottom starts at y = -1
+            const yMax = (CANVAS_HEIGHT - 2 * MARGIN) / SCALE_Y - 1;  // Top visible y coordinate
+            
+            // Find intersection points with canvas boundaries
+            const intersections = [];
+            
+            // Left edge intersection (x = xMin)
+            const yAtLeftEdge = centerY + slope * (xMin - centerX);
+            if (yAtLeftEdge >= yMin && yAtLeftEdge <= yMax) {
+                intersections.push({ x: xMin, y: yAtLeftEdge });
+            }
+            
+            // Right edge intersection (x = xMax)  
+            const yAtRightEdge = centerY + slope * (xMax - centerX);
+            if (yAtRightEdge >= yMin && yAtRightEdge <= yMax) {
+                intersections.push({ x: xMax, y: yAtRightEdge });
+            }
+            
+            // Handle non-vertical lines (slope is finite)
+            if (Math.abs(slope) < 1000) {
+                // Top edge intersection (y = yMax)
+                const xAtTopEdge = centerX + (yMax - centerY) / slope;
+                if (xAtTopEdge >= xMin && xAtTopEdge <= xMax) {
+                    intersections.push({ x: xAtTopEdge, y: yMax });
+                }
+                
+                // Bottom edge intersection (y = yMin)
+                const xAtBottomEdge = centerX + (yMin - centerY) / slope;
+                if (xAtBottomEdge >= xMin && xAtBottomEdge <= xMax) {
+                    intersections.push({ x: xAtBottomEdge, y: yMin });
+                }
+            } else {
+                // Handle near-vertical lines (very steep slopes)
+                intersections.push({ x: centerX, y: yMin });
+                intersections.push({ x: centerX, y: yMax });
+            }
+            
+            // We should have exactly 2 intersection points (entry and exit points)
+            if (intersections.length >= 2) {
+                const start = intersections[0];
+                const end = intersections[1];
+                
+                // Calculate y value at the selected x position (xStar)
+                const yAtXStar = centerY + slope * (xStar - centerX);
+                
+                // Determine which segment contains xStar and split the line there
+                const xStarPoint = { x: xStar, y: yAtXStar };
+                
+                // Sort points by x coordinate to determine order
+                const points = [start, end, xStarPoint].sort((a, b) => a.x - b.x);
+                const xStarIndex = points.findIndex(p => p.x === xStar);
+                
+                // Draw the line in two segments: before and after xStar
+                if (xStarIndex > 0) {
+                    // Segment before xStar
+                    if (isLeft) {
+                        // Left secant: solid before xStar
+                        stroke(color);
+                    } else {
+                        // Right secant: transparent before xStar
+                        const r = parseInt(color.slice(1, 3), 16);
+                        const g = parseInt(color.slice(3, 5), 16);
+                        const b = parseInt(color.slice(5, 7), 16);
+                        stroke(r, g, b, 0); // 0 opacity = invisible
+                    }
+                    
+                    const segStart = points[xStarIndex - 1];
+                    const segEnd = points[xStarIndex];
+                    const screenX1 = mathToScreenX(segStart.x);
+                    const screenY1 = mathToScreenY(segStart.y);
+                    const screenX2 = mathToScreenX(segEnd.x);
+                    const screenY2 = mathToScreenY(segEnd.y);
+                    drawDashedLine(screenX1, screenY1, screenX2, screenY2, 8, 4);
+                }
+                
+                if (xStarIndex < 2) {
+                    // Segment after xStar
+                    if (isLeft) {
+                        // Left secant: transparent after xStar
+                        const r = parseInt(color.slice(1, 3), 16);
+                        const g = parseInt(color.slice(3, 5), 16);
+                        const b = parseInt(color.slice(5, 7), 16);
+                        stroke(r, g, b, 0); // 0 opacity = invisible
+                    } else {
+                        // Right secant: solid after xStar
+                        stroke(color);
+                    }
+                    
+                    const segStart = points[xStarIndex];
+                    const segEnd = points[xStarIndex + 1];
+                    const screenX1 = mathToScreenX(segStart.x);
+                    const screenY1 = mathToScreenY(segStart.y);
+                    const screenX2 = mathToScreenX(segEnd.x);
+                    const screenY2 = mathToScreenY(segEnd.y);
+                    drawDashedLine(screenX1, screenY1, screenX2, screenY2, 8, 4);
+                }
+            }
+        }
+        
+        /**
+         * Draw the three important points: center, left, and right
+         * These show where the function is being evaluated
+         */
+        function drawPoints() {
+            const f = functions[selectedFunction];
+            
+            // Use h as absolute value
+            const hAbs = Math.abs(h);
+            
+            // Calculate point coordinates
+            const xLeft = xStar - hAbs;
+            const xRight = xStar + hAbs;
+            const yCenter = f(xStar);
+            const yLeft = f(xLeft);
+            const yRight = f(xRight);
+            
+            // Draw left point (bigger, red) - ensure no stroke
+            fill(COLORS.leftPoint);
+            noStroke();
+            circle(mathToScreenX(xLeft), mathToScreenY(yLeft), 10);
+            
+            // Draw right point (bigger, green) - ensure no stroke
+            fill(COLORS.rightPoint);
+            noStroke();
+            circle(mathToScreenX(xRight), mathToScreenY(yRight), 10);
+            
+            // For discontinuity function, add open/closed circles at x = 0
+            if (selectedFunction === 'f7') {
+                const leftValue = 1;   // x² + 1 at x = 0 from left
+                const rightValue = 3;  // -x² + 3 at x = 0 from right
+                
+                // Open circle for left limit (not included)
+                noFill();
+                stroke(COLORS.function);
+                strokeWeight(2);
+                circle(mathToScreenX(0), mathToScreenY(leftValue), 10);
+                
+                // Filled circle for right limit (included)
+                fill(COLORS.function);
+                noStroke();
+                circle(mathToScreenX(0), mathToScreenY(rightValue), 10);
+            }
+
+            // Draw center point (bigger, purple) - ensure no stroke
+            fill(COLORS.centerPoint);
+            noStroke();
+            circle(mathToScreenX(xStar), mathToScreenY(yCenter), 12);
+        }
+
+        // =====================================
+        // EVENT HANDLING AND USER INTERACTION
+        // =====================================
+        
+        /**
+         * Set up all event listeners for UI controls
+         * Connects HTML elements to JavaScript functions
+         */
+        function setupEventListeners() {
+            // Function selection dropdown
+            document.getElementById('functionSelect').addEventListener('change', (e) => {
+                selectedFunction = e.target.value;
+                // No need to call draw() - p5.js handles this automatically
+            });
+            
+            // X coordinate slider
+            document.getElementById('xSlider').addEventListener('input', (e) => {
+                xStar = parseFloat(e.target.value);
+                // Update the display value in the label
+                document.getElementById('xValue').textContent = xStar.toFixed(1);
+            });
+            
+            // H value slider
+            document.getElementById('hSlider').addEventListener('input', (e) => {
+                const sliderValue = parseFloat(e.target.value);
+                h = sliderValue;
+                
+                // Display logic: show 0 when at minimum, otherwise show the actual value
+                const displayValue = sliderValue <= 0.00001 ? '0' : sliderValue.toFixed(5);
+                document.getElementById('hValue').textContent = displayValue;
+            });
+
+            // Topic dropdown navigation
+            document.getElementById('topicDropdown').addEventListener('change', (e) => {
+                const newStep = parseInt(e.target.value);
+                if (newStep >= 0 && newStep < tutorialSteps.length) {
+                    currentStep = newStep;
+                    displayCurrentStep();
+                }
+            });
+        }
+        
+        /**
+         * Reset the h slider to its initial value
+         * Called when the Reset button is clicked
+         */
+        function resetSlider() {
+            // Reset the slider element
+            document.getElementById('hSlider').value = '1';
+            
+            // Update our internal variable
+            h = 1.0;
+            
+            // Update the displayed value
+            document.getElementById('hValue').textContent = h.toFixed(1);
+        }
+
+        // =====================================
+        // CHARACTER AND TUTORIAL SYSTEM
+        // =====================================
+
+        /**
+         * Tutorial content - each step contains dialogue and optional quiz
+         */
+        const tutorialSteps = [
+            // Free exploration phase
+            {
+                type: 'dialogue',
+                text: "Welcome! I'm Professor Delta. Let's explore derivatives using the definition: $f'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}$",
+                showNext: true
+            },
+            {
+                type: 'dialogue', 
+                text: "Notice the red and green dashed lines? These are called secant lines! They show the slopes between the purple center point and the red/green points. As you make 'h' smaller, what do you think happens to these lines?",
+                showNext: true
+            },
+            {
+                type: 'dialogue',
+                text: "Try selecting the 'Quadratic' function and slowly drag the 'h' slider towards zero. Watch how the red and green secant lines behave. Do they approach the same slope?",
+                showNext: true
+            },
+
+            // Guided tour begins
+            {
+                type: 'dialogue',
+                text: "Now let me guide you through understanding differentiability. The key question is: when 'h' approaches zero, do the left (red) and right (green) secant lines approach the same slope?",
+                showNext: true
+            },
+            {
+                type: 'quiz',
+                text: "Let's start with the Quadratic function. Set h very close to zero and observe the secant lines. What do you notice?",
+                options: [
+                    "The red and green lines have the same slope",
+                    "The red and green lines have different slopes",
+                    "Only one line is visible"
+                ],
+                correct: 0,
+                feedback: {
+                    correct: "When both secant lines approach the same slope, the function is differentiable at that point. This means the derivative exists!",
+                    incorrect: "Try making h very small (close to 0). You should see that both lines approach the same slope, which means the function is differentiable here."
+                }
+            },
+            {
+                type: 'dialogue',
+                text: "Now let's try the 'Cusp' function. This one's interesting - set x = 0 and slowly decrease h towards zero. What happens to our secant lines?",
+                showNext: true,
+                autoSet: { function: 'f3', x: 0 }
+            },
+            {
+                type: 'quiz',
+                text: "With the Cusp function at x = 0, what do you observe as h approaches zero?",
+                options: [
+                    "Both secant lines approach the same slope",
+                    "The left and right secant lines approach different slopes",
+                    "The function has a vertical tangent"
+                ],
+                correct: 1,
+                feedback: {
+                    correct: "The left and right secant lines approach different slopes. This means the function is NOT differentiable at x = 0 - there's no unique tangent line!",
+                    incorrect: "The red (left) and green (right) secant lines are approaching different slopes. This is what makes the function non-differentiable at this cusp point."
+                }
+            },
+            {
+                type: 'dialogue',
+                text: "Now try the 'Corner' function at x = 0. This is another classic example of non-differentiability. Can you predict what will happen?",
+                showNext: true,
+                autoSet: { function: 'f5', x: 0 }
+            },
+            {
+                type: 'quiz',
+                text: "What makes the Corner function non-differentiable at x = 0?",
+                options: [
+                    "The function has a jump discontinuity",
+                    "The left and right derivatives are different",
+                    "The function is not defined at x = 0"
+                ],
+                correct: 1,
+                feedback: {
+                    correct: "Just like the cusp, the corner has different left and right derivatives, so no unique tangent line can be drawn.",
+                    incorrect: "The function is continuous at x = 0, but the left and right secant lines approach different slopes - this creates the 'corner' effect!"
+                }
+            },
+            {
+                type: 'dialogue',
+                text: "Let's explore the 'Discontinuity' function. This shows what happens when a function isn't even continuous! Set x = 0 and observe.",
+                showNext: true,
+                autoSet: { function: 'f7', x: 0 }
+            },
+            {
+                type: 'quiz',
+                text: "Why can't the Discontinuity function be differentiable at x = 0?",
+                options: [
+                    "The function approaches different values from left and right",
+                    "The function has infinite slope",
+                    "The function is too steep"
+                ],
+                correct: 0,
+                feedback: {
+                    correct: "For a function to be differentiable, it must first be continuous. Since this function jumps from one value to another, it can't have a derivative at x = 0.",
+                    incorrect: "Differentiability requires continuity first! This function jumps between different values, so it's not even continuous, let alone differentiable."
+                }
+            },
+            {
+                type: 'dialogue',
+                text: "You've discovered the key principle: a function is differentiable when the left and right secant lines approach the same slope as h approaches 0. Keep exploring!",
+                showNext: false
+            }
+        ];
+
+        /**
+         * Display the current tutorial step
+         */
+        function displayCurrentStep() {
+            const step = tutorialSteps[currentStep];
+            const speechText = document.getElementById('speechText');
+            const quizOptions = document.getElementById('quizOptions');
+            const feedbackText = document.getElementById('feedbackText');
+            const nextBtn = document.getElementById('nextBtn');
+            const prevBtn = document.getElementById('prevBtn');
+            const progressIndicator = document.getElementById('progressIndicator');
+            const topicDropdown = document.getElementById('topicDropdown');
+
+            // Reset state
+            selectedQuizOption = null;
+            hasAnsweredCurrentQuiz = false;
+            quizOptions.style.display = 'none';
+            feedbackText.style.display = 'none';
+
+            // Update progress indicator
+            progressIndicator.textContent = `${currentStep + 1} of ${tutorialSteps.length}`;
+            
+            // Update topic dropdown
+            topicDropdown.value = currentStep.toString();
+
+            // Apply auto-settings if specified
+            if (step.autoSet) {
+                if (step.autoSet.function) {
+                    selectedFunction = step.autoSet.function;
+                    document.getElementById('functionSelect').value = selectedFunction;
+                }
+                if (step.autoSet.x !== undefined) {
+                    xStar = step.autoSet.x;
+                    document.getElementById('xSlider').value = xStar;
+                    document.getElementById('xValue').textContent = xStar.toFixed(1);
+                }
+            }
+
+            if (step.type === 'dialogue') {
+                speechText.innerHTML = step.text;
+                
+                // Render MathJax if present
+                if (window.MathJax) {
+                    MathJax.typesetPromise([speechText]);
+                }
+            } else if (step.type === 'quiz') {
+                speechText.innerHTML = `<span class="speech-question">${step.text}</span>`;
+                
+                // Create quiz options
+                quizOptions.innerHTML = '';
+                step.options.forEach((option, index) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.className = 'quiz-option';
+                    optionElement.textContent = option;
+                    optionElement.onclick = () => selectQuizOption(index, step);
+                    quizOptions.appendChild(optionElement);
+                });
+                
+                quizOptions.style.display = 'block';
+            }
+
+            // Update navigation buttons
+            prevBtn.disabled = currentStep === 0;
+            
+            // Show next button unless it's the very last step and it's a dialogue with showNext: false
+            if (currentStep === tutorialSteps.length - 1 && step.type === 'dialogue' && !step.showNext) {
+                nextBtn.style.display = 'block';
+                nextBtn.textContent = 'End';
+                nextBtn.disabled = true;
+                nextBtn.classList.remove('primary');
+            } else {
+                nextBtn.style.display = 'block';
+                nextBtn.disabled = false;
+                nextBtn.classList.add('primary');
+                if (currentStep === tutorialSteps.length - 1) {
+                    nextBtn.textContent = 'Finish';
+                } else {
+                    nextBtn.textContent = 'Next →';
+                }
+            }
+        }
+
+        /**
+         * Handle quiz option selection
+         */
+        function selectQuizOption(index, step) {
+            if (hasAnsweredCurrentQuiz) return;
+
+            selectedQuizOption = index;
+            hasAnsweredCurrentQuiz = true;
+
+            const quizOptions = document.getElementById('quizOptions');
+            const feedbackText = document.getElementById('feedbackText');
+            const nextBtn = document.getElementById('nextBtn');
+
+            // Update option styling
+            Array.from(quizOptions.children).forEach((option, i) => {
+                option.classList.remove('selected');
+                if (i === step.correct) {
+                    option.classList.add('correct');
+                } else if (i === index && i !== step.correct) {
+                    option.classList.add('incorrect');
+                }
+                option.style.pointerEvents = 'none'; // Disable further clicks
+            });
+
+            // Show feedback
+            const isCorrect = index === step.correct;
+            feedbackText.textContent = isCorrect ? step.feedback.correct : step.feedback.incorrect;
+            feedbackText.className = `feedback-text ${isCorrect ? 'feedback-correct' : 'feedback-incorrect'}`;
+            feedbackText.style.display = 'block';
+
+            // Show next button
+            nextBtn.style.display = 'block';
+        }
+
+        /**
+         * Navigate to next tutorial step
+         */
+        function nextStep() {
+            if (currentStep < tutorialSteps.length - 1) {
+                currentStep++;
+                displayCurrentStep();
+            } else {
+                // Tutorial complete
+                isInGuidedMode = false;
+                currentStep = 0;
+                document.getElementById('speechText').textContent = "Congratulations! You've completed the guided tour. Feel free to continue exploring on your own, or click 'Next' to start the tutorial again!";
+                document.getElementById('quizOptions').style.display = 'none';
+                document.getElementById('feedbackText').style.display = 'none';
+                document.getElementById('nextBtn').textContent = 'Restart Tour';
+            }
+        }
+
+        /**
+         * Navigate to previous tutorial step
+         */
+        function previousStep() {
+            if (currentStep > 0) {
+                currentStep--;
+                displayCurrentStep();
+            }
+        }
+    </script>
+</body>
+</html>
